@@ -4,7 +4,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -35,7 +34,7 @@ model Student {
   birth_date             DateTime
   address                String
   gender                 Gender?                 @default(male)
-  photo                  String?
+  photo                   String?
   coin                   Int                     @default(0)
   status                 StudentStatus           @default(active)
   created_at             DateTime                @default(now())
@@ -43,6 +42,7 @@ model Student {
   attendances            Attendance[]
   homeworkAnswerStudents HomeworkAnswerStudent[]
   studentGroups          StudentGroup[]
+  examSubmissions        ExamSubmission[]
 }
 
 model Teacher {
@@ -97,6 +97,7 @@ model Group {
   start_time    String
   max_student   Int
   status        GroupStatus    @default(active)
+  is_archived   Boolean        @default(false)
   created_at    DateTime       @default(now())
   update_at     DateTime       @default(now())
   courses       Course         @relation(fields: [course_id], references: [id])
@@ -105,6 +106,7 @@ model Group {
   homework      Homework[]
   lessons       Lesson[]
   videos        Video[]
+  exams         Exam[]
   studentGroups StudentGroup[]
 }
 
@@ -133,6 +135,7 @@ model Lesson {
   attendances Attendance[]
   homework    Homework[]
   videos      Video[]
+  exams       Exam[]
   groups      Group        @relation(fields: [group_id], references: [id])
   teachers    Teacher?     @relation(fields: [teacher_id], references: [id])
   users       User?        @relation(fields: [user_id], references: [id])
@@ -262,4 +265,48 @@ enum HomeworkStatus {
   PENDING
   ACCEPTED
   REJECTED
+}
+
+model Exam {
+  id               Int      @id @default(autoincrement())
+  group_id         Int
+  lesson_id        Int?
+  title            String
+  exam_date        DateTime
+  duration_minutes Int
+  max_score        Int      @default(100)
+  status           ExamStatus @default(PENDING)
+  created_at       DateTime @default(now())
+  update_at        DateTime @updatedAt
+  groups           Group    @relation(fields: [group_id], references: [id])
+  lesson           Lesson?  @relation(fields: [lesson_id], references: [id])
+  submissions      ExamSubmission[]
+}
+
+model ExamSubmission {
+  id         Int      @id @default(autoincrement())
+  exam_id    Int
+  student_id Int
+  status     ExamSubmissionStatus @default(WAITING)
+  score      Float?
+  comment    String?
+  created_at DateTime @default(now())
+  update_at  DateTime @updatedAt
+  exam       Exam     @relation(fields: [exam_id], references: [id], onDelete: Cascade)
+  student    Student  @relation(fields: [student_id], references: [id])
+
+  @@unique([exam_id, student_id])
+}
+
+enum ExamStatus {
+  PENDING
+  ACTIVE
+  FINISHED
+}
+
+enum ExamSubmissionStatus {
+  WAITING
+  IN_PROGRESS
+  SUBMITTED
+  REVIEWED
 }

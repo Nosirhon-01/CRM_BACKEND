@@ -9,7 +9,7 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   // Serve uploaded files as static assets
-  app.useStaticAssets(join(__dirname, '..', 'src', 'uploads'), {
+  app.useStaticAssets(join(process.cwd(), 'src', 'uploads'), {
     prefix: '/uploads',
   });
   

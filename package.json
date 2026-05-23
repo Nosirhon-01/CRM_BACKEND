@@ -86,6 +86,6 @@
     "testEnvironment": "node"
   },
   "prisma": {
-    "seed": "tsx prisma/seed_data.ts"
+    "seed": "node prisma/seed.ts"
   }
 }

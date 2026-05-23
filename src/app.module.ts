@@ -16,6 +16,7 @@ import { HomeworkModule } from './modules/homework/homework.module';
 import { HomeworkAnswerModule } from './modules/homework-answer/homework-answer.module';
 import { VideosModule } from './modules/videos/videos.module';
 import { InitModule } from './init/init.module';
+import { ExamsModule } from './modules/exams/exams.module';
 
 @Module({
   imports: [
@@ -40,7 +41,8 @@ import { InitModule } from './init/init.module';
     HomeworkModule,
     HomeworkAnswerModule,
     VideosModule,
-    InitModule
+    InitModule,
+    ExamsModule
   ],
 })
 export class AppModule { }
