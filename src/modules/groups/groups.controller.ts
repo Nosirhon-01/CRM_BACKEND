@@ -85,6 +85,22 @@ export class GroupsController {
         return this.groupService.deleteGroup(id)
     }
 
+    @ApiOperation({ summary: 'Get all archived groups' })
+    @UseGuards(AuthGuard, RolesGuard)
+    @Roles(Role.SUPERADMIN, Role.ADMIN)
+    @Get('archive/all')
+    getArchivedGroups() {
+        return this.groupService.getArchivedGroups()
+    }
+
+    @ApiOperation({ summary: 'Restore archived group' })
+    @UseGuards(AuthGuard, RolesGuard)
+    @Roles(Role.SUPERADMIN, Role.ADMIN)
+    @Patch(':id/restore')
+    restoreGroup(@Param('id', ParseIntPipe) id: number) {
+        return this.groupService.restoreGroup(id)
+    }
+
     @ApiOperation({ summary: 'Assign teacher to group' })
     @UseGuards(AuthGuard, RolesGuard)
     @Roles(Role.SUPERADMIN, Role.ADMIN)

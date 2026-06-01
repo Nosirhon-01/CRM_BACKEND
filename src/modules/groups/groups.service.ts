@@ -11,7 +11,8 @@ export class GroupsService {
     async getAll() {
         const groups = await this.prisma.group.findMany({
             where: {
-                status: GroupStatus.active
+                status: GroupStatus.active,
+                is_archived: false
             },
             select: {
                 id: true,
@@ -81,7 +82,8 @@ export class GroupsService {
         const existGroup = await this.prisma.group.findFirst({
             where: {
                 id: groupId,
-                status: Status.active
+                status: GroupStatus.active,
+                is_archived: false
             }
         })
 
@@ -122,6 +124,7 @@ export class GroupsService {
         const {groupName,max_student} = search
         let searchWhere = {
             status: GroupStatus.active,
+            is_archived: false,
         }
 
         if(groupName){
@@ -218,10 +221,11 @@ export class GroupsService {
     const startNew = timeToMinutes(payload.start_time);
     const endNew = startNew + existCourse.duration_hours * 60;
 
-    const roomGroups = await this.prisma.group.findMany({
+        const roomGroups = await this.prisma.group.findMany({
         where: {
             room_id: payload.room_id,
-            status: Status.active
+            status: GroupStatus.active,
+            is_archived: false
         },
         select: {
             start_time: true,
@@ -304,7 +308,8 @@ export class GroupsService {
         const roomGroups = await this.prisma.group.findMany({
             where: {
                 room_id: roomId,
-                status: Status.active,
+                status: GroupStatus.active,
+                is_archived: false,
                 id: { not: id } // Exclude current group
             },
             select: {
@@ -365,13 +370,106 @@ export class GroupsService {
     async deleteGroup(id: number) {
         const existGroup = await this.prisma.group.findUnique({ where: { id } });
         if (!existGroup) throw new NotFoundException("Group not found");
+        if (existGroup.is_archived) throw new ConflictException("Group already archived");
 
+        // Archive instead of permanent delete
         await this.prisma.group.update({
             where: { id },
-            data: { status: GroupStatus.unactivated }
+            data: { is_archived: true, status: GroupStatus.unactivated }
         });
 
-        return { success: true, message: "Group deactivated" };
+        return { success: true, message: "Group archived" };
+    }
+
+    async getArchivedGroups() {
+        const archivedGroups = await this.prisma.group.findMany({
+            where: {
+                is_archived: true
+            },
+            select: {
+                id: true,
+                status: true,
+                is_archived: true,
+                name: true,
+                max_student: true,
+                start_date: true,
+                start_time: true,
+                week_day: true,
+                courses: {
+                    select: {
+                        id: true,
+                        name: true
+                    }
+                },
+                rooms: {
+                    select: {
+                        id: true,
+                        name: true
+                    }
+                },
+                teachers: {
+                    select: {
+                        id: true,
+                        first_name: true,
+                        last_name: true
+                    }
+                }
+            }
+        });
+
+        return {
+            success: true,
+            data: archivedGroups
+        };
+    }
+
+    async restoreGroup(id: number) {
+        const archivedGroup = await this.prisma.group.findUnique({ where: { id } });
+        if (!archivedGroup) throw new NotFoundException("Group not found");
+        if (!archivedGroup.is_archived) throw new ConflictException("Group is not archived");
+
+        const restoredGroup = await this.prisma.group.update({
+            where: { id },
+            data: { 
+                is_archived: false, 
+                status: GroupStatus.active 
+            },
+            select: {
+                id: true,
+                status: true,
+                is_archived: true,
+                name: true,
+                max_student: true,
+                start_date: true,
+                start_time: true,
+                week_day: true,
+                courses: {
+                    select: {
+                        id: true,
+                        name: true
+                    }
+                },
+                rooms: {
+                    select: {
+                        id: true,
+                        name: true
+                    }
+                },
+                teachers: {
+                    select: {
+                        id: true,
+                        first_name: true,
+                        last_name: true
+                    }
+                }
+            }
+        });
+
+        return { 
+            success: true, 
+            message: "Group restored", 
+            data: restoredGroup 
+        };
     }
 
     async assignTeacherToGroup(groupId: number, teacherId: number) {
@@ -392,6 +490,7 @@ export class GroupsService {
     async toggleStatus(id: number) {
         const group = await this.prisma.group.findUnique({ where: { id } });
         if (!group) throw new NotFoundException("Group not found");
+        if (group.is_archived) throw new ConflictException("Archived group cannot change status");
 
         const newStatus = group.status === GroupStatus.active ? GroupStatus.unactivated : GroupStatus.active;
 

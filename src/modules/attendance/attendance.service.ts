@@ -17,6 +17,18 @@ export class AttendanceService {
         return { start, end };
     }
 
+    private isSameDay(first: Date, second: Date) {
+        return first.getFullYear() === second.getFullYear()
+            && first.getMonth() === second.getMonth()
+            && first.getDate() === second.getDate();
+    }
+
+    private assertLessonDateIsToday(lessonDate: Date) {
+        if (!this.isSameDay(lessonDate, new Date())) {
+            throw new BadRequestException("Faqat bugungi sana uchun davomat qilish mumkin")
+        }
+    }
+
     async getAllAttendance(){
         const attendances = await this.prisma.attendance.findMany()
 
@@ -44,6 +56,7 @@ export class AttendanceService {
             },
             select: {
                 created_at:true,
+                lesson_date: true,
                 groups: {
                     select: {
                         start_time: true,
@@ -73,6 +86,8 @@ export class AttendanceService {
         if (currentUser.role == Role.TEACHER && lessonGroup?.groups.teacher_id != currentUser.id) {
             throw new ForbiddenException("Is not your lesson")
         }
+
+        this.assertLessonDateIsToday(lessonGroup!.lesson_date);
 
         const week_day = lessonGroup?.groups.week_day;
         const nowDate = new Date();
@@ -150,6 +165,8 @@ export class AttendanceService {
         if (currentUser.role == Role.TEACHER && lesson.groups.teacher_id != currentUser.id) {
             throw new ForbiddenException("Bu seni guruhing emas")
         }
+
+        this.assertLessonDateIsToday(lesson.lesson_date);
 
         if (lesson.attendances.length) {
             throw new BadRequestException("Bu dars uchun davomat allaqachon saqlangan")
