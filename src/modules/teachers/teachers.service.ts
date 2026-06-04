@@ -69,7 +69,7 @@ export class TeachersService {
         if (payload.group_id) {
             await this.prisma.group.update({
                 where: { id: +payload.group_id },
-                data: { teacher_id: newTeacher.id }
+                data: { teachers: { connect: { id: newTeacher.id } } }
             });
         }
 
@@ -112,7 +112,7 @@ export class TeachersService {
         if (payload.group_id) {
             await this.prisma.group.update({
                 where: { id: +payload.group_id },
-                data: { teacher_id: id }
+                data: { teachers: { connect: { id: id } } }
             });
         }
 

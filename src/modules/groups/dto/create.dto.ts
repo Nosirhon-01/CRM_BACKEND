@@ -1,7 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { CourseLevel, WeekDay } from "@prisma/client";
 import { Transform } from "class-transformer";
-import { IsDateString, IsEnum, IsNumber, IsOptional, IsString } from "class-validator";
+import { IsDateString, IsEnum, IsNumber, IsOptional, IsString, IsArray } from "class-validator";
 
 
 export class CreateGroupDto {
@@ -17,9 +17,10 @@ export class CreateGroupDto {
     @IsNumber()
     course_id: number
 
-    @ApiProperty()
-    @IsNumber()
-    teacher_id: number
+    @ApiProperty({ type: [Number] })
+    @IsArray()
+    @IsNumber({}, { each: true })
+    teacher_ids: number[]
 
     @ApiProperty()
     @IsNumber()

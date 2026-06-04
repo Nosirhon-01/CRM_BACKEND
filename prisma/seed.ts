@@ -70,7 +70,9 @@ async function main() {
         data: {
             name: `Group ${Date.now()}`,
             course_id: course.id,
-            teacher_id: teacher.id,
+            teachers: {
+                connect: [{ id: teacher.id }]
+            },
             room_id: room.id,
             start_date: new Date(),
             week_day: ['Monday', 'Wednesday', 'Friday'],

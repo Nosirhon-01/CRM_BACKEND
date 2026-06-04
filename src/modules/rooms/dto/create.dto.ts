@@ -6,4 +6,7 @@ export class CreateRoomDto{
     @ApiProperty()
     @IsString()
     name:string
+
+    @ApiProperty()
+    capacity?:number
 }

@@ -59,10 +59,15 @@ export class AttendanceService {
                 lesson_date: true,
                 groups: {
                     select: {
+                        id: true,
                         start_time: true,
                         start_date: true,
-                        teacher_id: true,
                         week_day: true,
+                        teachers: {
+                            select: {
+                                id: true
+                            }
+                        },
                         courses: {
                             select: {
                                 duration_hours: true
@@ -83,7 +88,8 @@ export class AttendanceService {
             throw new BadRequestException("Student not found whth this group")
         }
 
-        if (currentUser.role == Role.TEACHER && lessonGroup?.groups.teacher_id != currentUser.id) {
+        const hasTeacherAccess = lessonGroup?.groups.teachers?.some(t => t.id === currentUser.id);
+        if (currentUser.role == Role.TEACHER && !hasTeacherAccess) {
             throw new ForbiddenException("Is not your lesson")
         }
 
@@ -146,7 +152,11 @@ export class AttendanceService {
                 lesson_date: true,
                 groups: {
                     select: {
-                        teacher_id: true
+                        teachers: {
+                            select: {
+                                id: true
+                            }
+                        }
                     }
                 },
                 attendances: {
@@ -162,7 +172,8 @@ export class AttendanceService {
             throw new NotFoundException("Dars topilmadi")
         }
 
-        if (currentUser.role == Role.TEACHER && lesson.groups.teacher_id != currentUser.id) {
+        const hasTeacherAccessBulk = lesson.groups.teachers?.some(t => t.id === currentUser.id);
+        if (currentUser.role == Role.TEACHER && !hasTeacherAccessBulk) {
             throw new ForbiddenException("Bu seni guruhing emas")
         }
 

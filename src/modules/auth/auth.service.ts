@@ -18,11 +18,21 @@ export class AuthService {
             throw new UnauthorizedException('Email kiriting')
         }
 
-        const existUser = await this.prisma.user.findFirst({
+        let existUser: any = await this.prisma.user.findFirst({
             where: {
                 email: payload.email
             }
         })
+
+        if (!existUser) {
+            const existTeacher = await this.prisma.teacher.findFirst({
+                where: { email: payload.email }
+            });
+            
+            if (existTeacher) {
+                 existUser = { ...existTeacher, role: Role.TEACHER };
+            }
+        }
 
         if (!existUser) {
             throw new UnauthorizedException("Email yoki parol noto'g'ri")

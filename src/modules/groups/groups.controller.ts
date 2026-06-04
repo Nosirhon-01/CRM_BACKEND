@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { GroupsService } from './groups.service';
 import { CreateGroupDto } from './dto/create.dto';
 import { AuthGuard } from 'src/common/guards/jwt-auth.guard';
@@ -30,6 +30,17 @@ export class GroupsController {
     @Get()
     getAll() {
         return this.groupService.getAll()
+    }
+
+    @ApiOperation({
+        summary: `${Role.TEACHER}`,
+        description: 'Teacher o\'zining guruhlarini ko\'rishi'
+    })
+    @UseGuards(AuthGuard, RolesGuard)
+    @Roles(Role.TEACHER)
+    @Get('my-groups')
+    getMyGroups(@Req() req: any) {
+        return this.groupService.getMyGroups(req.user.id);
     }
 
     @ApiOperation({

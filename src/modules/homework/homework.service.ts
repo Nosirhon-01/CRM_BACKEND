@@ -84,7 +84,11 @@ export class HomeworkService {
             select: {
                 groups: {
                     select: {
-                        teacher_id: true
+                        teachers: {
+                            select: {
+                                id: true
+                            }
+                        }
                     }
                 }
             }
@@ -94,7 +98,8 @@ export class HomeworkService {
             throw new NotFoundException("Lesson not fount with this id")
         }
 
-        if (currentUser.role == Role.TEACHER && existLesson.groups.teacher_id != currentUser.id) {
+        const hasTeacherAccessHw = existLesson.groups.teachers?.some(t => t.id === currentUser.id);
+        if (currentUser.role == Role.TEACHER && !hasTeacherAccessHw) {
             throw new ForbiddenException("Is not your lesson")
         }
 

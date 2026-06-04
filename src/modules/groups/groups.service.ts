@@ -50,6 +50,62 @@ export class GroupsService {
         };
     }
 
+    async getMyGroups(teacherId: number) {
+        const groups = await this.prisma.group.findMany({
+            where: {
+                status: GroupStatus.active,
+                is_archived: false,
+                teachers: {
+                    some: {
+                        id: teacherId
+                    }
+                }
+            },
+            select: {
+                id: true,
+                status: true,
+                name: true,
+                max_student: true,
+                start_date: true,
+                start_time: true,
+                week_day: true,
+                courses: {
+                    select: {
+                        id: true,
+                        name: true
+                    }
+                },
+                rooms: {
+                    select: {
+                        id: true,
+                        name: true
+                    }
+                },
+                teachers: {
+                    select: {
+                        id: true,
+                        first_name: true,
+                        last_name: true
+                    }
+                },
+                _count: {
+                    select: {
+                        studentGroups: true
+                    }
+                }
+            }
+        });
+
+        return {
+            success: true,
+            data: groups.map(g => ({
+                ...g,
+                studentCount: g._count.studentGroups,
+                _count: undefined
+            }))
+        };
+    }
+
     async findOne(id: number) {
         const group = await this.prisma.group.findUnique({
             where: { id },
@@ -199,14 +255,18 @@ export class GroupsService {
         throw new NotFoundException("Course is not found or inactive with this id");
     }
 
-    const existTeacher = await this.prisma.teacher.findFirst({
+    if (!payload.teacher_ids || payload.teacher_ids.length === 0) {
+        throw new ConflictException("kamida bitta o'qituvchi tanlanishi kerak");
+    }
+
+    const existTeachers = await this.prisma.teacher.findMany({
         where: {
-            id: payload.teacher_id,
+            id: { in: payload.teacher_ids },
             status: Status.active
         }
     });
 
-    if (!existTeacher) {
+    if (existTeachers.length !== payload.teacher_ids.length) {
         throw new NotFoundException("Teacher is not found with this id");
     }
 
@@ -253,8 +313,10 @@ export class GroupsService {
             name: payload.name,
             description: payload.description,
             course_id: payload.course_id,
-            teacher_id: payload.teacher_id,
             room_id: payload.room_id,
+            teachers: {
+                connect: payload.teacher_ids.map(id => ({ id }))
+            },
             start_date: new Date(payload.start_date),
             week_day: payload.week_day,
             start_time: payload.start_time,
@@ -332,8 +394,10 @@ export class GroupsService {
                 name: payload.name,
                 description: payload.description,
                 course_id: payload.course_id ? +payload.course_id : undefined,
-                teacher_id: payload.teacher_id ? +payload.teacher_id : undefined,
                 room_id: payload.room_id ? +payload.room_id : undefined,
+                teachers: payload.teacher_ids ? {
+                    set: payload.teacher_ids.map(id => ({ id }))
+                } : undefined,
                 start_date: payload.start_date ? new Date(payload.start_date) : undefined,
                 week_day: payload.week_day,
                 start_time: payload.start_time,
@@ -481,7 +545,11 @@ export class GroupsService {
 
         await this.prisma.group.update({
             where: { id: groupId },
-            data: { teacher_id: teacherId }
+            data: { 
+                 teachers: {
+                     connect: { id: teacherId }
+                 }
+            }
         });
 
         return { success: true, message: "Teacher assigned to group" };

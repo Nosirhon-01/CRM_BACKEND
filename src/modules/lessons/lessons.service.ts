@@ -105,7 +105,23 @@ export class LessonsService {
             throw new NotFoundException("Group not found with this id")
         }
 
-        if (currentUser.role == "TEACHER" && existGroup.teacher_id != currentUser.id) {
+        // Load teachers for the group
+        const groupWithTeachers = await this.prisma.group.findFirst({
+            where: {
+                id: payload.group_id,
+                status: Status.active
+            },
+            select: {
+                teachers: {
+                    select: {
+                        id: true
+                    }
+                }
+            }
+        });
+
+        const hasTeacherAccessLesson = groupWithTeachers?.teachers?.some(t => t.id === currentUser.id);
+        if (currentUser.role == "TEACHER" && !hasTeacherAccessLesson) {
             throw new ForbiddenException("Bu seni guruhing emas")
         }
 
@@ -160,8 +176,23 @@ export class LessonsService {
                 id,
                 status: Status.active
             },
-            include: {
-                groups: true
+            select: {
+                id: true,
+                status: true,
+                lesson_date: true,
+                topic: true,
+                description: true,
+                group_id: true,
+                groups: {
+                    select: {
+                        id: true,
+                        teachers: {
+                            select: {
+                                id: true
+                            }
+                        }
+                    }
+                }
             }
         })
 
@@ -169,7 +200,8 @@ export class LessonsService {
             throw new NotFoundException("Dars topilmadi")
         }
 
-        if (currentUser.role == "TEACHER" && lesson.groups.teacher_id != currentUser.id) {
+        const hasTeacherAccessUpdate = lesson.groups?.teachers?.some((t: any) => t.id === currentUser.id);
+        if (currentUser.role == "TEACHER" && !hasTeacherAccessUpdate) {
             throw new ForbiddenException("Bu seni guruhing emas")
         }
 
@@ -249,8 +281,18 @@ export class LessonsService {
                 id,
                 status: Status.active
             },
-            include: {
-                groups: true
+            select: {
+                id: true,
+                status: true,
+                groups: {
+                    select: {
+                        teachers: {
+                            select: {
+                                id: true
+                            }
+                        }
+                    }
+                }
             }
         })
 
@@ -258,7 +300,8 @@ export class LessonsService {
             throw new NotFoundException("Dars topilmadi")
         }
 
-        if (currentUser.role == "TEACHER" && lesson.groups.teacher_id != currentUser.id) {
+        const hasTeacherAccessDelete = lesson.groups?.teachers?.some((t: any) => t.id === currentUser.id);
+        if (currentUser.role == "TEACHER" && !hasTeacherAccessDelete) {
             throw new ForbiddenException("Bu seni guruhing emas")
         }
 

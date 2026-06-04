@@ -96,7 +96,9 @@ async function main() {
         name: 'FS-001',
         description: 'Night group',
         course_id: courses[0].id,
-        teacher_id: teachers[0].id,
+        teachers: {
+          connect: [{ id: teachers[0].id }]
+        },
         room_id: rooms[0].id,
         start_date: new Date('2026-05-01'),
         week_day: ["MONDAY", "WEDNESDAY", "FRIDAY"],
@@ -110,7 +112,9 @@ async function main() {
         name: 'FE-002',
         description: 'Morning group',
         course_id: courses[1].id,
-        teacher_id: teachers[1].id,
+        teachers: {
+          connect: [{ id: teachers[1].id }]
+        },
         room_id: rooms[1].id,
         start_date: new Date('2026-05-15'),
         week_day: ["TUESDAY", "THURSDAY", "SATURDAY"],
