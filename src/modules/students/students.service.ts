@@ -18,12 +18,17 @@ export class StudentsService {
             where: { id: currentUser.id },
             include: {
                 studentGroups: {
-                    where: { status: Status.active },
                     include: {
                         groups: {
                             select: {
                                 id: true,
-                                name: true
+                                name: true,
+                                week_day: true,
+                                start_time: true,
+                                start_date: true,
+                                status: true,
+                                courses: { select: { name: true } },
+                                teachers: { select: { id: true, first_name: true, last_name: true, photo: true } }
                             }
                         }
                     }

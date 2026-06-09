@@ -33,6 +33,16 @@ export class AuthService {
                  existUser = { ...existTeacher, role: Role.TEACHER };
             }
         }
+        
+        if (!existUser) {
+            const existStudent = await this.prisma.student.findFirst({
+                where: { email: payload.email }
+            });
+            
+            if (existStudent) {
+                 existUser = { ...existStudent, role: Role.STUDENT };
+            }
+        }
 
         if (!existUser) {
             throw new UnauthorizedException("Email yoki parol noto'g'ri")
@@ -51,7 +61,8 @@ export class AuthService {
                 email: existUser.email,
                 role: existUser.role,
                 first_name: existUser.first_name,
-                last_name: existUser.last_name
+                last_name: existUser.last_name,
+                coin: existUser.coin || 0
             }
         }
     }

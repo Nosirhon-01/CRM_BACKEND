@@ -71,7 +71,21 @@ export class LessonsService {
             select:{
                 id:true,
                 topic:true,
-                created_at:true
+                lesson_date:true,
+                videos: true,
+                homework: {
+                    include: {
+                        homeworkAnswerStudents: {
+                            where: { student_id: currentUser.id },
+                            include: {
+                                HomeworkResult: true
+                            }
+                        }
+                    }
+                }
+            },
+            orderBy: {
+                lesson_date: 'desc'
             }
         })
 
