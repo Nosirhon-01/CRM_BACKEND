@@ -5,12 +5,14 @@ import * as bcrypt from "bcrypt"
 import { Status, StudentStatus } from '@prisma/client';
 import { EmailService } from 'src/common/email/email.service';
 import { PaginationDto } from './dto/pagination.dto';
+import { EskizService } from '../sms/eskiz.service';
 
 @Injectable()
 export class StudentsService {
     constructor(
         private prisma : PrismaService,
-        private emailService : EmailService
+        private emailService : EmailService,
+        private eskizService : EskizService
     ){}
 
     async getMyGroups(currentUser: { id: number }) {
@@ -192,6 +194,13 @@ export class StudentsService {
             // We don't throw here to avoid blocking student creation
         }
 
+        try {
+            const message = `NAJOTCOIN kabinetingiz: https://erp.najotcoin.uz/login\n\nLogin: ${payload.phone}\nParol: ${payload.password}`;
+            await this.eskizService.sendSms(payload.phone, message);
+        } catch (smsError) {
+            console.error('SMS sending failed:', smsError);
+        }
+
         return {
             success: true,
             message: "Student created",
@@ -250,5 +259,37 @@ export class StudentsService {
             }
         });
         return { success: true, message: "Coins updated" };
+    }
+
+    async updateProfile(user: any, payload: any, filename?: string) {
+        const updateData: any = {};
+        if (filename) updateData.photo = filename;
+        
+        // Allow updating names if provided
+        if (payload.first_name) updateData.first_name = payload.first_name;
+        if (payload.last_name) updateData.last_name = payload.last_name;
+
+        if (Object.keys(updateData).length === 0) {
+            return { success: true, message: "Nothing to update" };
+        }
+
+        if (user.role === 'STUDENT') {
+            await this.prisma.student.update({
+                where: { id: user.id },
+                data: updateData
+            });
+        } else if (user.role === 'TEACHER') {
+            await this.prisma.teacher.update({
+                where: { id: user.id },
+                data: updateData
+            });
+        } else {
+            await this.prisma.user.update({
+                where: { id: user.id },
+                data: updateData
+            });
+        }
+
+        return { success: true, message: "Profile updated", photo: filename };
     }
 }

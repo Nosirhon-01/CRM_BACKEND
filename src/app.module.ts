@@ -18,17 +18,19 @@ import { VideosModule } from './modules/videos/videos.module';
 import { InitModule } from './init/init.module';
 import { ExamsModule } from './modules/exams/exams.module';
 import { KeepAliveModule } from './keep-alive/keep-alive.module';
+import { SmsModule } from './modules/sms/sms.module';
 
 @Module({
   imports: [
+    ConfigModule.forRoot({
+      isGlobal: true
+    }),
+    SmsModule,
     ServeStaticModule.forRoot({
       rootPath: join(process.cwd(),"src" ,"uploads"),
       serveRoot:"/files"
     })
     ,
-    ConfigModule.forRoot({
-      isGlobal: true
-    }),
     AuthModule,
     PrismaModule,
     UsersModule,

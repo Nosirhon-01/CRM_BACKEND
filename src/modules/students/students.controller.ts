@@ -132,4 +132,25 @@ export class StudentsController {
     ) {
         return this.studentService.updateCoin(id, +amount)
     }
+
+    @ApiOperation({ summary: 'Update own profile (Student/Teacher)' })
+    @UseGuards(AuthGuard, RolesGuard)
+    @Roles(Role.STUDENT, Role.TEACHER)
+    @Patch('my/profile')
+    @UseInterceptors(FileInterceptor("photo", {
+        storage: diskStorage({
+            destination: "./src/uploads",
+            filename: (req, file, cb) => {
+                const filename = Date.now() + "." + file.mimetype.split("/")[1]
+                cb(null, filename)
+            }
+        })
+    }))
+    updateProfile(
+        @Req() req: any,
+        @Body() payload: any,
+        @UploadedFile() file?: Express.Multer.File
+    ) {
+        return this.studentService.updateProfile(req.user, payload, file?.filename)
+    }
 }

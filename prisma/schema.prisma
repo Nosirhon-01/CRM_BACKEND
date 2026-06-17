@@ -43,6 +43,7 @@ model Student {
   homeworkAnswerStudents HomeworkAnswerStudent[]
   studentGroups          StudentGroup[]
   examSubmissions        ExamSubmission[]
+  giftPurchases          StudentGiftPurchase[]
 }
 
 model Teacher {
@@ -309,4 +310,41 @@ enum ExamSubmissionStatus {
   IN_PROGRESS
   SUBMITTED
   REVIEWED
+}
+
+model Gift {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  price       Int
+  photo       String?
+  quantity    Int      @default(0)
+  status      String   @default("active")
+  created_at  DateTime @default(now())
+  update_at   DateTime @updatedAt
+  purchases   StudentGiftPurchase[]
+}
+
+model StudentGiftPurchase {
+  id         Int      @id @default(autoincrement())
+  student_id Int
+  gift_id    Int
+  quantity   Int      @default(1)
+  total_coin Int
+  status     String   @default("purchased")
+  created_at DateTime @default(now())
+  student    Student  @relation(fields: [student_id], references: [id])
+  gift       Gift     @relation(fields: [gift_id], references: [id])
+
+  @@unique([student_id, gift_id])
+}
+model Otp {
+  id         String   @id @default(uuid())
+  phone      String
+  code       String
+  verified   Boolean  @default(false)
+  used       Boolean  @default(false)
+  reset_token String?
+  expires_at DateTime
+  created_at DateTime @default(now())
 }
